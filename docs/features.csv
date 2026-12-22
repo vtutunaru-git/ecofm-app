@@ -1,0 +1,32 @@
+feature,area,priority,original,clone,notes
+Radio live cu un buton,player,must,yes,yes,
+Redare în fundal și comenzi în ecranul de blocare,player,must,yes,partial,scris; de verificat pe telefon
+Emisiunea curentă și realizatorul,player,must,yes,yes,din grila ecofm.md
+Melodia curentă,player,must,yes,yes,din serverul Icecast
+Melodiile difuzate anterior,player,should,yes,yes,
+Emisiunea următoare,player,should,yes,yes,
+Mini-player pe toate ecranele,player,must,yes,yes,nu mai acoperă conținutul
+Oprire automată,player,must,yes,partial,scris; de verificat pe telefon cu ecranul stins
+Alarmă,alarmă,must,yes,partial,notificare cu sunet; radioul pornește la atingere
+Derulare înapoi 15 secunde în live,player,could,yes,no,cere înregistrare pe server
+Ultimele știri pe prima pagină,știri,must,yes,yes,
+Listă de știri pe categorii,știri,must,yes,yes,
+Articol complet,știri,must,yes,yes,
+Distribuire,știri,should,yes,yes,
+Alerte la știri importante,știri,should,yes,partial,verificare la minimum 15 minute; fără server push
+Listă de podcasturi,podcast,must,yes,yes,9 podcasturi EcoFM
+Pagina emisiunii cu episoade,podcast,must,yes,yes,
+Player de episod cu derulare,podcast,must,yes,yes,
+Filtrare episoade,podcast,could,yes,no,
+Program pe zile,program,must,yes,yes,
+Memento la emisiune,program,should,yes,partial,scris; de verificat pe telefon
+Video,video,should,yes,partial,se deschide în YouTube
+Concursuri,concursuri,could,yes,skip,EcoFM nu are acum o secțiune de concursuri
+Reclame în aplicație,comercial,could,yes,skip,decizie comercială EcoFM
+Reconectare automată și flux de rezervă,player,must,no,yes,răspuns la recenziile negative
+Mod economic 48 kbps,player,should,no,yes,
+Reluarea episodului de unde a rămas,podcast,should,no,yes,
+Viteză de redare,podcast,could,no,yes,
+Căutare în știri,știri,should,no,yes,
+Articole salvate și citire fără internet,știri,should,no,yes,
+Mod întunecat,aspect,should,no,yes,
