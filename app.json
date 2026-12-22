@@ -2,7 +2,7 @@
   "expo": {
     "name": "EcoFM",
     "slug": "ecofm",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "scheme": "ecofm",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "com.eco.ecofm",
-      "versionCode": 100000,
+      "versionCode": 100001,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",
@@ -64,7 +64,17 @@
         }
       ],
       "expo-background-task",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false,
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.** { *; }"
+          }
+        }
+      ]
     ]
   }
 }
