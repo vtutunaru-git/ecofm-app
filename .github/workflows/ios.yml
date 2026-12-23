@@ -1,0 +1,65 @@
+name: iPhone EcoFM
+# Se porneste manual: Actions > iPhone EcoFM > Run workflow.
+# Fara secretele ASC_* si APPLE_TEAM_ID verifica doar daca aplicatia se compileaza.
+# Cu ele, semneaza prin contul Apple si trimite versiunea in TestFlight.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - run: npx expo prebuild -p ios --no-install
+      - name: Biblioteci iOS
+        working-directory: ios
+        run: pod install
+      - name: Compilare
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild archive -workspace EcoFM.xcworkspace -scheme EcoFM -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/EcoFM.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= > "$RUNNER_TEMP/xcode.log" 2>&1 \
+            || { grep -E 'error:' "$RUNNER_TEMP/xcode.log" | sort -u | head -8 | while read -r l; do echo "::error title=Compilare iPhone::$l"; done; tail -60 "$RUNNER_TEMP/xcode.log"; exit 1; }
+          P="$RUNNER_TEMP/EcoFM.xcarchive/Products/Applications/EcoFM.app/Info.plist"
+          g() { /usr/libexec/PlistBuddy -c "Print :$1" "$P"; }
+          echo "::notice title=iPhone::$(g CFBundleIdentifier) | versiunea $(g CFBundleShortVersionString) ($(g CFBundleVersion)) | SDK $(g DTSDKName) | minimum iOS $(g MinimumOSVersion)"
+      - name: Trimitere in TestFlight
+        working-directory: ios
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$KEY_ID" ] || [ -z "$ISSUER" ] || [ -z "$KEY_P8" ] || [ -z "$TEAM" ]; then
+            echo "::notice title=TestFlight::Netrimis: lipsesc secretele Apple"; exit 0
+          fi
+          umask 077
+          K="$RUNNER_TEMP/AuthKey.p8"; trap 'rm -f "$K"' EXIT
+          printf '%s\n' "$KEY_P8" > "$K"
+          cat > "$RUNNER_TEMP/export.plist" <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>teamID</key><string>$TEAM</string>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PL
+          plutil -lint "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/EcoFM.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$K" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > "$RUNNER_TEMP/up.log" 2>&1 \
+            || { grep -iE 'error' "$RUNNER_TEMP/up.log" | sort -u | head -8 | while read -r l; do echo "::error title=TestFlight::$l"; done; tail -40 "$RUNNER_TEMP/up.log"; exit 1; }
+          echo "::notice title=TestFlight::Versiunea a fost trimisa"
