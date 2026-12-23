@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, View } from 'react-native';
+import { Alert, Linking, Platform, RefreshControl, ScrollView, View } from 'react-native';
 import { DAY_NAMES, fmtMin, Slot, stationNow } from '../lib/schedule';
 import { toggleReminder } from '../notify';
 import { usePlayer } from '../player/PlayerContext';
 import { useStore } from '../store';
+import { toast } from '../toast';
 import { radius, space, useTheme } from '../theme';
 import { Btn, Chip, Header, Notice, T } from '../ui';
 
@@ -16,13 +17,16 @@ export const denied = () => {
 
 export default function Program() {
   const t = useTheme();
-  const { slots, slot: now } = usePlayer();
+  const { slots, slot: now, reloadSchedule } = usePlayer();
+  const [pull, setPull] = useState(false);
   const { reminders } = useStore();
   const today = stationNow().day;
   const [day, setDay] = useState(today);
   const list = slots.filter((s) => s.day === day);
   const bell = async (s: Slot) => {
-    if (!(await toggleReminder(s).catch(() => false))) denied();
+    const had = !!reminders[s.id];
+    if (!(await toggleReminder(s).catch(() => false))) return denied();
+    toast(had ? `Memento oprit: ${s.show}` : `Îți amintim de ${s.show}: ${DAY_NAMES[s.day].toLowerCase()}, ora ${fmtMin(s.start)}`);
   };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -32,7 +36,7 @@ export default function Program() {
           {DAY_NAMES.map((_, i) => (today + i) % 7).map((d) => <Chip key={d} label={d === today ? 'Azi' : DAY_NAMES[d]} on={d === day} onPress={() => setDay(d)} />)}
         </ScrollView>
       </View>
-      <ScrollView contentContainerStyle={{ padding: space.l, paddingTop: space.s }}>
+      <ScrollView contentContainerStyle={{ padding: space.l, paddingTop: space.s }} refreshControl={<RefreshControl refreshing={pull} onRefresh={async () => { setPull(true); await reloadSchedule(); setPull(false); }} tintColor={t.accent} colors={[t.accent]} />}>
         {!list.length && <Notice icon="calendar" title="Grila acestei zile nu este publicată" />}
         {list.map((s) => {
           const on = now?.id === s.id;
@@ -43,6 +47,7 @@ export default function Program() {
               <View style={{ flex: 1, paddingVertical: space.s }}>
                 <T v="label">{s.show}</T>
                 {(on || !!s.hosts) && <T v="small" c={on ? t.accent : t.muted}>{[on && 'Acum în direct', s.hosts].filter(Boolean).join(', cu ')}</T>}
+                {set && <T v="smallStrong" c={t.accent}>Memento activ</T>}
               </View>
               <Btn icon="bell" label={set ? `Oprește memento pentru ${s.show}` : `Amintește-mi de ${s.show}`} active={set} color={t.muted} onPress={() => bell(s)} />
             </View>

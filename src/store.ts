@@ -5,10 +5,13 @@ import type { Post } from './lib/api';
 import type { Slot } from './lib/schedule';
 
 export type Alarm = { on: boolean; h: number; m: number; days: number[] };
+export type Reminder = Pick<Slot, 'day' | 'start' | 'show'> & { at?: string; missingSince?: number };
+export type Look = 'auto' | 'light' | 'dark';
 export type State = {
   quality: Quality;
+  look: Look;
   alarm: Alarm;
-  reminders: Record<string, Pick<Slot, 'day' | 'start' | 'show'>>;
+  reminders: Record<string, Reminder>;
   alerts: boolean;
   seenAlerts: number[];
   saved: Post[];
@@ -17,7 +20,7 @@ export type State = {
 
 const KEY = 'ecofm:v1';
 let state: State = {
-  quality: 'high', alarm: { on: false, h: 7, m: 0, days: [0, 1, 2, 3, 4] },
+  quality: 'high', look: 'auto', alarm: { on: false, h: 7, m: 0, days: [0, 1, 2, 3, 4] },
   reminders: {}, alerts: false, seenAlerts: [], saved: [], positions: {},
 };
 const subs = new Set<() => void>();

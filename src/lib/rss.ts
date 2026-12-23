@@ -23,6 +23,14 @@ export function parseDuration(s: string): number {
   return s.split(':').reduce((acc, p) => acc * 60 + Number(p), 0);
 }
 
+/** Titlul și coperta emisiunii, din antetul fluxului. */
+export function parseChannel(xml: string): { title: string; image: string } {
+  const head = xml.split(/<item[\s>]/i)[0];
+  const outer = head.replace(/<image>[\s\S]*?<\/image>/gi, '');
+  const image = head.match(/<itunes:image[^>]*\shref="([^"]+)"/i)?.[1] ?? pick(head.match(/<image>[\s\S]*?<\/image>/i)?.[0] ?? '', 'url');
+  return { title: decode(pick(outer, 'title')), image: decode(image).replace(/^http:/, 'https:') };
+}
+
 export function parseFeed(xml: string, showId: string): Episode[] {
   const out: Episode[] = [];
   for (const item of xml.match(/<item[\s>][\s\S]*?<\/item>/gi) ?? []) {

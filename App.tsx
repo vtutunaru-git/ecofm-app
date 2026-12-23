@@ -9,7 +9,6 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef, useState } from 'react';
-import { useColorScheme } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MiniPlayer } from './src/MiniPlayer';
 import { navRef, Stack as S } from './src/nav';
@@ -22,7 +21,9 @@ import { News, Saved, Search, Videos } from './src/screens/News';
 import Player from './src/screens/Player';
 import { Podcast, Podcasts } from './src/screens/Podcasts';
 import Program from './src/screens/Program';
-import { font, useTheme } from './src/theme';
+import { ready } from './src/store';
+import { font, useScheme, useTheme } from './src/theme';
+import { ToastHost } from './src/toast';
 import { Icon, IconName } from './src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -46,7 +47,7 @@ function Tabs() {
 
 function Shell() {
   const t = useTheme();
-  const scheme = useColorScheme();
+  const scheme = useScheme();
   const { playLive } = usePlayer();
   const play = useRef(playLive);
   play.current = playLive;
@@ -73,15 +74,19 @@ function Shell() {
         <Stack.Screen name="Frequencies" component={Frequencies} />
         <Stack.Screen name="Player" component={Player} options={{ animation: 'slide_from_bottom' }} />
       </Stack.Navigator>
+      <ToastHost />
     </NavigationContainer>
   );
 }
 
 export default function App() {
   const [ok, err] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_700Bold, ...Feather.font });
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => void ready.then(() => setLoaded(true)), []);
+  const go = loaded && (ok || !!err);
   useEffect(() => {
-    if (ok || err) SplashScreen.hideAsync().catch(() => {});
-  }, [ok, err]);
-  if (!ok && !err) return null;
+    if (go) SplashScreen.hideAsync().catch(() => {});
+  }, [go]);
+  if (!go) return null;
   return <SafeAreaProvider><PlayerProvider><Shell /></PlayerProvider></SafeAreaProvider>;
 }

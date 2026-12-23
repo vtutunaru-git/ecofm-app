@@ -2,11 +2,13 @@ import NetInfo from '@react-native-community/netinfo';
 import { AudioPlayer, AudioStatus, createAudioPlayer, requestNotificationPermissionsAsync, setAudioModeAsync } from 'expo-audio';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { DEMO, PODCASTS, SLOGAN, STREAMS, Quality } from '../config';
+import { DEMO, SLOGAN, STREAMS, Quality } from '../config';
+import { getContent, loadContent } from '../content';
 import { nowPlaying, schedule, Track } from '../lib/api';
 import { LivePhase, LiveSupervisor } from '../lib/reconnect';
 import type { Episode } from '../lib/rss';
 import { FALLBACK_SCHEDULE, nowAndNext, Slot } from '../lib/schedule';
+import { syncReminders } from '../notify';
 import { getState, ready, savePosition, setState } from '../store';
 
 export type Phase = LivePhase | 'error';
@@ -22,6 +24,7 @@ type Ctx = {
   slots: Slot[];
   slot?: Slot;
   next?: Slot;
+  reloadSchedule: () => Promise<void>;
   sleepAt: number;
   toggleLive: () => void;
   playLive: () => void;
@@ -54,7 +57,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const player = useRef<AudioPlayer | null>(null);
   const sup = useRef<LiveSupervisor>(null!);
-  const live = useRef({ mode, episode, sleepAt: 0, startAt: 0, savedAt: 0, metaAt: 0, rate: 1, position: 0, finished: false });
+  const live = useRef({ mode, episode, sleepAt: 0, startAt: 0, savedAt: 0, metaAt: 0, gridAt: 0, rate: 1, position: 0, finished: false });
   live.current.mode = mode;
   live.current.episode = episode;
 
@@ -86,6 +89,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       onPhase: (p) => live.current.mode === 'live' && setPhase(p),
     });
   }
+
+  const reloadSchedule = useCallback(async () => {
+    live.current.gridAt = Date.now();
+    const r = await schedule().catch(() => null);
+    if (!r) return;
+    setSlots(r.data);
+    if (!r.stale && !DEMO) await syncReminders(r.data).catch(() => {});
+  }, []);
 
   const refreshMeta = useCallback(async () => {
     live.current.metaAt = Date.now();
@@ -161,7 +172,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix',
         allowsRecording: false, shouldRouteThroughEarpiece: false,
       }).catch(() => {});
-    schedule().then((r) => setSlots(r.data)).catch(() => {});
+    reloadSchedule();
+    loadContent();
     refreshMeta();
     const net = NetInfo.addEventListener((n) => sup.current.setOnline(n.isConnected !== false));
     const beat = setInterval(heartbeat, 1000);
@@ -170,6 +182,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (s !== 'active') return;
       setMinute((m) => m + 1);
       refreshMeta();
+      if (Date.now() - live.current.gridAt > 10 * 60_000) {
+        reloadSchedule();
+        loadContent();
+      }
     });
     return () => {
       net();
@@ -179,7 +195,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       player.current?.remove();
       player.current = null;
     };
-  }, [heartbeat, refreshMeta]);
+  }, [heartbeat, refreshMeta, reloadSchedule]);
 
   // Previzualizarea din browser nu are sunet: simulăm doar pornirea.
   useEffect(() => {
@@ -224,7 +240,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setPhase('connecting');
     if (DEMO) return;
     const p = ensure();
-    const show = PODCASTS.find((x) => x.id === e.showId);
+    const show = getContent().podcasts.find((x) => x.id === e.showId);
     p.replace({ uri: e.audio });
     p.setPlaybackRate(l.rate);
     p.play();
@@ -277,7 +293,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const { now: slot, next } = useMemo(() => nowAndNext(slots), [slots, minute]);
   return (
-    <C.Provider value={{ mode, phase, episode, position, duration, rate, track, recent, slots, slot, next, sleepAt, toggleLive, playLive, playEpisode, toggle, seek, cycleRate, setQuality, setSleep }}>
+    <C.Provider value={{ mode, phase, episode, position, duration, rate, track, recent, slots, slot, next, reloadSchedule, sleepAt, toggleLive, playLive, playEpisode, toggle, seek, cycleRate, setQuality, setSleep }}>
       {children}
     </C.Provider>
   );

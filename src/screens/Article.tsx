@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Share, View } from 'react-native';
-import { NEWS_CATEGORIES, VIDEO_SHOWS } from '../config';
+import { useContent } from '../content';
+import { NEWS_ROOT } from '../config';
 import { post as fetchPost, Post } from '../lib/api';
 import { fmtDate } from '../lib/format';
 import { Block, parseHtml, Span, youtubeId } from '../lib/html';
@@ -8,6 +9,7 @@ import { MiniPlayer } from '../MiniPlayer';
 import { useNav } from '../nav';
 import { toggleSaved, useStore } from '../store';
 import { font, radius, space, useTheme } from '../theme';
+import { toast } from '../toast';
 import { useLoad } from '../useLoad';
 import { Btn, Header, Icon, Notice, Pic, PlayGlyph, T } from '../ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -64,17 +66,18 @@ export default function Article({ route }: any) {
   const t = useTheme();
   const nav = useNav();
   const { saved } = useStore();
+  const { newsCategories, videoShows } = useContent();
   const { bottom } = useSafeAreaInsets();
   const { data: p, error, reload } = useLoad<Post>(async () => ({ data: given ?? (await fetchPost(id)), stale: false }), [id]);
   const blocks = useMemo(() => (p ? parseHtml(p.html) : []), [p]);
   const isSaved = saved.some((x) => x.id === id);
   const videoFirst = blocks[0]?.type === 'embed' && blocks[0].kind === 'youtube';
-  const cat = [...NEWS_CATEGORIES.slice(1), ...VIDEO_SHOWS].filter((c) => p?.categories.includes(c.id)).pop();
+  const cat = [...newsCategories, ...videoShows].filter((c) => c.id !== NEWS_ROOT && p?.categories.includes(c.id)).pop();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Header left={<Btn icon="arrow-left" label="Înapoi" onPress={nav.goBack} />}
         right={p && <View style={{ flexDirection: 'row' }}>
-          <Btn icon="bookmark" label={isSaved ? 'Scoate din salvate' : 'Salvează'} active={isSaved} onPress={() => toggleSaved(p)} />
+          <Btn icon="bookmark" label={isSaved ? 'Scoate din salvate' : 'Salvează'} active={isSaved} onPress={() => { toggleSaved(p); toast(isSaved ? 'Articolul a fost scos din salvate' : 'Articol salvat. Îl găsești la Mai mult, și fără internet.'); }} />
           <Btn icon="share-2" label="Distribuie" onPress={() => Share.share({ message: `${p.title}\n${p.link}` }).catch(() => {})} />
         </View>} />
       {p ? (

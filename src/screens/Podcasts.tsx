@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FlatList, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PODCASTS, VIDEO_SHOWS } from '../config';
+import { useContent } from '../content';
 import { episodes } from '../lib/api';
 import { fmtDate, fmtTime, minutes } from '../lib/format';
 import type { Episode } from '../lib/rss';
@@ -15,11 +15,12 @@ import { Btn, Cover, Header, Notice, PlayGlyph, Row, Section, Skeleton, Stale, T
 
 export function Podcasts() {
   const t = useTheme();
+  const { podcasts, videoShows } = useContent();
   const nav = useNav();
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: space.xl }}>
       <Header title="Podcasturi" />
-      {PODCASTS.map((p) => (
+      {podcasts.map((p) => (
         <Pressable key={p.id} onPress={() => nav.navigate('Podcast', { id: p.id })} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.l, paddingHorizontal: space.l, paddingVertical: space.s, opacity: pressed ? 0.6 : 1 })}>
           <Cover id={p.id} uri={p.image} size={76} />
           <T v="heading" style={{ flex: 1 }}>{p.title}</T>
@@ -27,7 +28,7 @@ export function Podcasts() {
       ))}
       <Section title="Emisiuni video" />
       <View style={{ paddingHorizontal: space.l }}>
-        {VIDEO_SHOWS.map((s, i) => <Row key={s.id} icon="youtube" title={s.name} last={i === VIDEO_SHOWS.length - 1} onPress={() => nav.navigate('Videos', s)} />)}
+        {videoShows.map((s, i) => <Row key={s.id} icon="youtube" title={s.name} last={i === videoShows.length - 1} onPress={() => nav.navigate('Videos', s)} />)}
       </View>
     </ScrollView>
   );
@@ -55,7 +56,8 @@ function EpisodeRow({ e }: { e: Episode }) {
 }
 
 export function Podcast({ route }: any) {
-  const show = PODCASTS.find((x) => x.id === route.params.id)!;
+  const { podcasts } = useContent();
+  const [show] = useState(() => podcasts.find((x) => x.id === route.params.id) ?? podcasts[0]);
   const t = useTheme();
   const nav = useNav();
   const { bottom } = useSafeAreaInsets();

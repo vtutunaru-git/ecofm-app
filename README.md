@@ -34,13 +34,22 @@ Aplicația nu merge în Expo Go, pentru că folosește un player audio modificat
 
 ## Google Play
 
-1. **Pachetul** este cel al vechii aplicații, `com.eco.ecofm`, ca noua versiune să fie publicată ca actualizare. `versionCode` este 100000; dacă în Play Console (App bundle explorer) ultima versiune are un număr mai mare, puneți în `app.json` unul peste el.
+1. **Pachetul** este cel al vechii aplicații, `com.eco.ecofm`, ca noua versiune să fie publicată ca actualizare. `versionCode` este 100002; dacă în Play Console (App bundle explorer) ultima versiune are un număr mai mare, puneți în `app.json` unul peste el.
    - Actualizarea trebuie semnată cu cheia de încărcare a vechii aplicații. Înainte de prima compilare, adăugați cheia cu `npx eas-cli credentials`. Dacă este pierdută și aplicația folosește Play App Signing, cereți resetarea ei în Play Console.
    - Dacă aplicația veche nu mai poate fi actualizată, puneți un pachet nou, de exemplu `md.ecofm.app`.
    - APK-ul de probă are altă semnătură: dezinstalați mai întâi vechea aplicație de pe telefon.
 2. `npx eas-cli build -p android --profile production` creează fișierul `.aab` semnat (cere cont Expo).
 3. Politica de confidențialitate legată în aplicație este cea existentă pe ecofm.md. Trebuie verificat că descrie notificările și lipsa conturilor.
 4. La „Foreground service”, declarați *Media playback*.
+
+## Liste editabile fără versiune nouă: `aplicatie.json`
+
+Puneți `aplicatie.json` în rădăcina site-ului, ca să se deschidă la `https://ecofm.md/aplicatie.json`. Aplicația îl citește la pornire. Din el puteți schimba podcasturile, emisiunile video, categoriile de știri, frecvențele și contactele.
+
+- **Show nou de podcast:** adăugați în lista `podcasts` un rând cu linkul RSS, `{ "feed": "https://anchor.fm/s/…/podcast/rss" }`. Titlul și coperta vin din flux. Puneți virgulă între rânduri, dar nu după ultimul.
+- **Emisiune video sau categorie de știri:** `id` este numărul categoriei din WordPress.
+- Ordinea din fișier este ordinea din aplicație.
+- Dacă fișierul lipsește sau este scris greșit, aplicația păstrează ultima variantă bună.
 
 ## Lucruri de știut
 

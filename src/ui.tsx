@@ -77,12 +77,22 @@ export const PlayGlyph = ({ on, size, color }: { on: boolean; size: number; colo
   <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={on ? 'M5 3h5v18H5zM14 3h5v18h-5z' : 'M6 2.5v19L21.5 12z'} fill={color} strokeLinejoin="round" /></Svg>
 );
 
+/** Varianta plină a pictogramelor care pot fi selectate. */
+const FILLED: Partial<Record<IconName, string>> = {
+  bell: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0z',
+  bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
+};
+
 export function Btn({ icon, label, onPress, active, color, size = 22, style }: { icon: IconName; label: string; onPress: () => void; active?: boolean; color?: string; size?: number; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={active === undefined ? undefined : { selected: active }}
       style={({ pressed }) => [{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 }, style]}>
-      <Icon name={icon} size={size} color={active ? t.accent : color ?? t.text} />
+      {active ? (
+        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.lime, alignItems: 'center', justifyContent: 'center' }}>
+          {FILLED[icon] ? <Svg width={20} height={20} viewBox="0 0 24 24"><Path d={FILLED[icon]} fill={t.onLime} stroke={t.onLime} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /></Svg> : <Icon name={icon} size={20} color={t.onLime} />}
+        </View>
+      ) : <Icon name={icon} size={size} color={color ?? t.text} />}
     </Pressable>
   );
 }

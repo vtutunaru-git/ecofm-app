@@ -3,8 +3,9 @@ import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { stickyPosts } from './lib/api';
+import { localKey, planReminders } from './lib/reminders';
 import { fmtMin, nextAiring, Slot } from './lib/schedule';
-import { Alarm, getState, ready, setState } from './store';
+import { Alarm, getState, ready, Reminder, setState } from './store';
 
 const native = Platform.OS !== 'web';
 const TASK = 'ecofm-alerte';
@@ -57,6 +58,16 @@ export async function applyAlarm(a: Alarm): Promise<boolean> {
   return true;
 }
 
+const remind = async (id: string, r: Reminder) => {
+  if (!native) return;
+  const at = nextAiring(r);
+  await Notifications.scheduleNotificationAsync({
+    identifier: `emisiune-${id}`,
+    content: { title: `Începe ${r.show}`, body: `Acum la EcoFM, ora ${fmtMin(r.start)} la Chișinău.`, data: { kind: 'live' } },
+    trigger: { type: W, channelId: 'emisiuni', weekday: at.getDay() + 1, hour: at.getHours(), minute: at.getMinutes() },
+  });
+};
+
 export async function toggleReminder(s: Slot): Promise<boolean> {
   const { [s.id]: had, ...rest } = getState().reminders;
   if (had) {
@@ -65,16 +76,20 @@ export async function toggleReminder(s: Slot): Promise<boolean> {
     return true;
   }
   if (!(await allowed())) return false;
-  if (native) {
-    const at = nextAiring(s);
-    await Notifications.scheduleNotificationAsync({
-      identifier: `emisiune-${s.id}`,
-      content: { title: `Începe ${s.show}`, body: `Acum la EcoFM, ora ${fmtMin(s.start)} la Chișinău.`, data: { kind: 'live' } },
-      trigger: { type: W, channelId: 'emisiuni', weekday: at.getDay() + 1, hour: at.getHours(), minute: at.getMinutes() },
-    });
-  }
-  await setState({ reminders: { ...rest, [s.id]: { day: s.day, start: s.start, show: s.show } } });
+  const r: Reminder = { day: s.day, start: s.start, show: s.show, at: localKey(s) };
+  await remind(s.id, r);
+  await setState({ reminders: { ...rest, [s.id]: r } });
   return true;
+}
+
+/** După fiecare grilă nouă, mută memento-urile la ora actuală a emisiunii. */
+export async function syncReminders(slots: Slot[]) {
+  await ready;
+  const old = getState().reminders;
+  const next = planReminders(old, slots);
+  for (const id of Object.keys(old)) if (!next[id] && native) await cancel(`emisiune-${id}`);
+  for (const [id, r] of Object.entries(next)) if (r.at !== old[id]?.at || r.show !== old[id]?.show) await remind(id, r);
+  await setState({ reminders: next });
 }
 
 export async function setAlerts(on: boolean): Promise<boolean> {

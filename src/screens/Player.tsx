@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DEMO, PODCASTS, SLOGAN } from '../config';
+import { DEMO, SLOGAN } from '../config';
+import { useContent } from '../content';
 import { fmtTime, minutes } from '../lib/format';
 import { fmtMin } from '../lib/schedule';
 import { PHASE_TEXT } from '../MiniPlayer';
@@ -58,7 +59,8 @@ export default function Player() {
   }, [p.sleepAt]);
   const live = p.mode === 'live';
   const on = isActive(p.phase);
-  const show = PODCASTS.find((x) => x.id === p.episode?.showId);
+  const { podcasts } = useContent();
+  const show = podcasts.find((x) => x.id === p.episode?.showId);
   const left = p.sleepAt ? Math.max(1, Math.ceil((p.sleepAt - Date.now()) / 60000)) : 0;
   const status = PHASE_TEXT[p.phase];
 

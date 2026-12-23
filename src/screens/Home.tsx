@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NEWS_ROOT, PODCASTS, SLOGAN, VIDEO_SHOWS } from '../config';
+import { NEWS_ROOT, SLOGAN } from '../config';
+import { getContent, useContent } from '../content';
 import { episodes, posts } from '../lib/api';
 import { fmtDate } from '../lib/format';
 import { fmtMin } from '../lib/schedule';
@@ -13,7 +14,7 @@ import { useLoad } from '../useLoad';
 import { Btn, Cover, Notice, Pic, PlayMark, PostRow, Section, Skeleton, Stale, T, Wordmark } from '../ui';
 
 const latest = async () => {
-  const r = await Promise.allSettled(PODCASTS.slice(0, 5).map(async (p) => (await episodes(p)).data[0]));
+  const r = await Promise.allSettled(getContent().podcasts.slice(0, 6).map(async (p) => (await episodes(p)).data[0]));
   const data = r.flatMap((x) => (x.status === 'fulfilled' && x.value ? [x.value] : [])).sort((a, b) => b.date - a.date);
   if (!data.length) throw new Error('gol');
   return { data, stale: false };
@@ -23,11 +24,13 @@ export default function Home() {
   const t = useTheme();
   const nav = useNav();
   const p = usePlayer();
+  const { podcasts, videoShows } = useContent();
+  const mainShow = videoShows[0];
   const { top } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const news = useLoad(() => posts(NEWS_ROOT), []);
-  const eps = useLoad(latest, []);
-  const video = useLoad(() => posts(VIDEO_SHOWS[0].id), []);
+  const eps = useLoad(latest, [podcasts]);
+  const video = useLoad(() => posts(mainShow.id), [mainShow.id]);
   const [pull, setPull] = useState(false);
   const refresh = useCallback(async () => {
     setPull(true);
@@ -79,7 +82,8 @@ export default function Home() {
           <Section title="Podcasturi noi" action="Toate" onPress={() => nav.navigate('Tabs', { screen: 'Podcasturi' } as any)} />
           <FlatList horizontal data={eps.data} keyExtractor={(e) => e.id} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}
             renderItem={({ item: e }) => {
-              const show = PODCASTS.find((x) => x.id === e.showId)!;
+              const show = podcasts.find((x) => x.id === e.showId);
+              if (!show) return null;
               return (
                 <Pressable style={{ width: 156, gap: space.s }} accessibilityRole="button" onPress={() => nav.navigate('Podcast', { id: e.showId })}>
                   <Cover id={e.showId} uri={show.image} size={156} />
@@ -93,7 +97,7 @@ export default function Home() {
 
       {!!video.data?.length && (
         <>
-          <Section title={VIDEO_SHOWS[0].name} action="Toate edițiile" onPress={() => nav.navigate('Videos', VIDEO_SHOWS[0])} />
+          <Section title={mainShow.name} action="Toate edițiile" onPress={() => nav.navigate('Videos', mainShow)} />
           <FlatList horizontal data={video.data.slice(0, 6)} keyExtractor={(e) => String(e.id)} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}
             renderItem={({ item: v }) => (
               <Pressable style={{ width: card, gap: space.s }} accessibilityRole="button" onPress={() => nav.navigate('Article', { post: v })}>

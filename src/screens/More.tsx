@@ -1,14 +1,15 @@
 import Constants from 'expo-constants';
 import React, { useState } from 'react';
 import { Linking, Pressable, ScrollView, Switch, View } from 'react-native';
-import { CONTACT, FREQUENCIES, LINKS, SLOGAN } from '../config';
+import { LINKS, SLOGAN } from '../config';
+import { useContent } from '../content';
 import { DAY_NAMES, DAY_SHORT, fmtMin } from '../lib/schedule';
 import { useNav } from '../nav';
 import { applyAlarm, setAlerts } from '../notify';
 import { usePlayer } from '../player/PlayerContext';
-import { Alarm as A, useStore } from '../store';
+import { Alarm as A, Look, setState, useStore } from '../store';
 import { radius, space, useTheme } from '../theme';
-import { Btn, Header, Row, T } from '../ui';
+import { Btn, Chip, Header, Row, T } from '../ui';
 import { denied } from './Program';
 
 const go = (u: string) => () => void Linking.openURL(u).catch(() => {});
@@ -17,11 +18,16 @@ const Group = ({ title, children }: { title: string; children: React.ReactNode }
   return <View style={{ paddingTop: space.xl }}><T v="heading" accessibilityRole="header" style={{ paddingBottom: space.xs }}>{title}</T><View style={{ backgroundColor: t.surface, borderRadius: radius.m, paddingHorizontal: space.l }}>{children}</View></View>;
 };
 
+const LOOKS: [Look, string, string][] = [
+  ['auto', 'Ca telefonul', 'Se schimbă odată cu telefonul'], ['light', 'Luminos', 'Mereu luminos'], ['dark', 'Întunecat', 'Mereu întunecat'],
+];
+
 export function More() {
   const t = useTheme();
   const nav = useNav();
   const s = useStore();
   const p = usePlayer();
+  const { contact, frequencies } = useContent();
   const sw = { trackColor: { false: t.input, true: t.lime }, thumbColor: '#FFFFFF', activeThumbColor: '#FFFFFF' } as any;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: space.xxl }}>
@@ -30,16 +36,22 @@ export function More() {
         <View style={{ backgroundColor: t.surface, borderRadius: radius.m, paddingHorizontal: space.l, marginTop: space.s }}>
           <Row icon="clock" title="Alarmă" sub={s.alarm.on ? `Activă la ${fmtMin(s.alarm.h * 60 + s.alarm.m)}` : 'Oprită'} onPress={() => nav.navigate('Alarm')} />
           <Row icon="bookmark" title="Articole salvate" sub={s.saved.length ? String(s.saved.length) : undefined} onPress={() => nav.navigate('Saved')} />
-          <Row icon="radio" title="Frecvențe FM" sub="6 frecvențe radio" onPress={() => nav.navigate('Frequencies')} last />
+          <Row icon="radio" title="Frecvențe FM" sub={`${frequencies.length} frecvențe radio`} onPress={() => nav.navigate('Frequencies')} last />
         </View>
         <Group title="Setări">
           <Row icon="bell" title="Știri importante" sub="Primești o notificare doar când redacția marchează o știre" right={<Switch {...sw} accessibilityLabel="Știri importante" value={s.alerts} onValueChange={async (v) => { if (!(await setAlerts(v).catch(() => false))) denied(); }} />} />
-          <Row icon="activity" title="Economisește date" sub="48 kbps în loc de 128" last right={<Switch {...sw} accessibilityLabel="Economisește date" value={s.quality === 'low'} onValueChange={(v) => p.setQuality(v ? 'low' : 'high')} />} />
+          <Row icon="activity" title="Economisește date" sub="48 kbps în loc de 128" right={<Switch {...sw} accessibilityLabel="Economisește date" value={s.quality === 'low'} onValueChange={(v) => p.setQuality(v ? 'low' : 'high')} />} />
+          <View style={{ paddingVertical: space.m, gap: space.s }}>
+            <Row icon={s.look === 'dark' ? 'moon' : s.look === 'light' ? 'sun' : 'smartphone'} title="Aspect" sub={LOOKS.find((l) => l[0] === s.look)![2]} last />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+              {LOOKS.map(([id, name]) => <Chip key={id} label={name} on={s.look === id} onPress={() => setState({ look: id })} />)}
+            </View>
+          </View>
         </Group>
         <Group title="Scrie-ne sau sună">
-          <Row icon="phone" title={CONTACT.phoneLabel} onPress={go(`tel:${CONTACT.phone}`)} />
-          <Row icon="mail" title={CONTACT.email} onPress={go(`mailto:${CONTACT.email}`)} />
-          <Row icon="map-pin" title={CONTACT.address} last />
+          <Row icon="phone" title={contact.phoneLabel} onPress={go(`tel:${contact.phone}`)} />
+          <Row icon="mail" title={contact.email} onPress={go(`mailto:${contact.email}`)} />
+          <Row icon="map-pin" title={contact.address} last />
         </Group>
         <Group title="Urmărește-ne">
           <Row icon="facebook" title="Facebook" onPress={go(LINKS.facebook)} />
@@ -59,12 +71,13 @@ export function More() {
 
 export function Frequencies() {
   const t = useTheme();
+  const { frequencies } = useContent();
   const nav = useNav();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Header title="Frecvențe FM" left={<Btn icon="arrow-left" label="Înapoi" onPress={nav.goBack} />} />
       <ScrollView contentContainerStyle={{ padding: space.l }}>
-        {FREQUENCIES.map((f, i) => <Row key={f.city} title={f.city} last={i === FREQUENCIES.length - 1} right={<T v="title" c={t.accent}>{f.mhz} <T v="small" c={t.muted}>MHz</T></T>} />)}
+        {frequencies.map((f, i) => <Row key={f.city} title={f.city} last={i === frequencies.length - 1} right={<T v="title" c={t.accent}>{f.mhz} <T v="small" c={t.muted}>MHz</T></T>} />)}
       </ScrollView>
     </View>
   );

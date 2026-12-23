@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, TextInput, View } from 'react-native';
-import { NEWS_CATEGORIES, NEWS_ROOT } from '../config';
+import { NEWS_ROOT } from '../config';
+import { useContent } from '../content';
 import { PAGE, Post, posts } from '../lib/api';
 import { useNav } from '../nav';
 import { useStore } from '../store';
@@ -70,13 +71,14 @@ function Feed({ cat, q = '', head, empty }: { cat: number; q?: string; head?: Re
 export function News() {
   const t = useTheme();
   const nav = useNav();
+  const { newsCategories } = useContent();
   const [cat, setCat] = useState(NEWS_ROOT);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Header title="Știri" right={<Btn icon="search" label="Caută" onPress={() => nav.navigate('Search')} />} />
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.l, paddingVertical: space.s, gap: space.s }}>
-          {NEWS_CATEGORIES.map((c) => <Chip key={c.id} label={c.name} on={c.id === cat} onPress={() => setCat(c.id)} />)}
+          {newsCategories.map((c) => <Chip key={c.id} label={c.name} on={c.id === cat} onPress={() => setCat(c.id)} />)}
         </ScrollView>
       </View>
       <Feed key={cat} cat={cat} empty="Încă nu sunt știri aici" />

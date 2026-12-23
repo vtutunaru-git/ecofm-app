@@ -14,7 +14,8 @@ export const STREAM_STATUS = 'https://astreaming.ecofm.md:8443/status-json.xsl';
 export const STATION_TZ = 'Europe/Chisinau';
 export const SLOGAN = 'Contează ce asculți!';
 
-export const FREQUENCIES = [
+/** Listele de mai jos sunt valorile de pornire; aplicatie.json de pe site le poate înlocui. Vezi content.ts. */
+const frequencies = [
   { city: 'Chișinău', mhz: '95,7' },
   { city: 'Ungheni', mhz: '88,9' },
   { city: 'Fălești', mhz: '97,6' },
@@ -23,7 +24,7 @@ export const FREQUENCIES = [
   { city: 'Anenii Noi', mhz: '104,4' },
 ];
 
-export const CONTACT = {
+const contact = {
   email: 'info@ecofm.md',
   phoneLabel: '069 155 998',
   phone: '+37369155998',
@@ -41,7 +42,7 @@ export const LINKS = {
 
 /** Categorii WordPress afișate ca filtre în Știri. */
 export const NEWS_ROOT = 24;
-export const NEWS_CATEGORIES = [
+const newsCategories = [
   { id: 24, name: 'Toate' },
   { id: 22, name: 'Locale' },
   { id: 16, name: 'Internaționale' },
@@ -51,7 +52,7 @@ export const NEWS_CATEGORIES = [
 ];
 
 /** Emisiuni video: categoria WordPress în care se publică edițiile. */
-export const VIDEO_SHOWS = [
+const videoShows = [
   { id: 17, name: 'Între DA și NU' },
   { id: 35, name: 'La înălțime cu CALM' },
   { id: 38, name: 'Călătorii cu Gust' },
@@ -62,7 +63,7 @@ export type PodcastDef = { id: string; title: string; feed: string; image: strin
 const cdn = 'https://d3t3ozftmdmh3i.cloudfront.net/';
 const anchor = (id: string) => `https://anchor.fm/s/${id}/podcast/rss`;
 
-export const PODCASTS: PodcastDef[] = [
+const podcasts: PodcastDef[] = [
   { id: 'medical', title: 'Podcast Medical', feed: anchor('1036a89a8'), image: cdn + 'staging/podcast_uploaded_nologo/43422810/43422810-1744036333928-334fd0def95f1.jpg' },
   { id: 'urbane', title: 'Actorii Transformării Urbane', feed: anchor('1187a7420'), image: cdn + 'staging/podcast_uploaded_nologo/46956456/46956456-1791896048823-dc84f7be42a49.jpg' },
   { id: 'energie', title: 'Eficiența energetică – ecuații și soluții', feed: anchor('10844db40'), image: cdn + 'staging/podcast_uploaded_nologo/44236976/44236976-1792151216195-fcd8722461198.jpg' },
@@ -85,5 +86,9 @@ export const SHOW_NAMES: Record<string, string> = {
 
 /** Texte de serviciu care apar în fluxul audio și nu sunt melodii. */
 export const NOT_A_TRACK = [/conteaz[aă] ce asculti/i, /serviciul de publicitate/i];
+
+export const DEFAULT_CONTENT = { podcasts, videoShows, newsCategories, frequencies, contact };
+export type Content = typeof DEFAULT_CONTENT;
+export const CONTENT_URL = `${SITE}/aplicatie.json`;
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
