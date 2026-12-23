@@ -9,11 +9,12 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#101512",
     "ios": {
-      "bundleIdentifier": "md.ecofm.app",
+      "bundleIdentifier": "com.ecofm.EcoFM-Moldova",
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "buildNumber": "100004"
     },
     "android": {
       "package": "com.eco.ecofm",
