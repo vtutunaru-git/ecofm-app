@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "EcoFM",
+    "name": "Eco FM",
     "slug": "ecofm",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "scheme": "ecofm",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "com.eco.ecofm",
-      "versionCode": 100002,
+      "versionCode": 100003,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",
