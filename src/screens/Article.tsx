@@ -84,7 +84,7 @@ export default function Article({ route }: any) {
         <ScrollView contentContainerStyle={{ padding: space.l, paddingTop: space.s, gap: space.l, paddingBottom: space.xxl }}>
           <View style={{ gap: space.s }}>
             <T v="display" accessibilityRole="header">{p.title}</T>
-            <T v="small" c={t.muted}>{[cat?.name, fmtDate(p.date)].filter(Boolean).join(', ')}</T>
+            <T v="small" c={t.muted}>{['Publicat de EcoFM', cat?.name, fmtDate(p.date)].filter(Boolean).join(', ')}</T>
           </View>
           {!videoFirst && p.image && <Pic src={p.image} style={{ width: '100%', aspectRatio: 16 / 9, height: undefined, borderRadius: radius.m }} />}
           {blocks.map((b, i) => <BlockView key={i} b={b} image={videoFirst && i === 0 ? p.image : undefined} />)}
